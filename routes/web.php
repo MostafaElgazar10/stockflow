@@ -179,6 +179,10 @@ Route::prefix('store/checkout')
         Route::post('/online', 'storeOnline')
             ->name('online');
 
+        // Paymob browser return (display only; webhook confirms payment)
+        Route::get('/payment-result', 'paymentResult')
+            ->name('payment-result');
+
         // Retry failed online payment
         Route::post('/{id}/retry-payment', 'retryPayment')
             ->whereNumber('id')
