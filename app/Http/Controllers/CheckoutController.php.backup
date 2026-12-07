@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Cart;
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class CheckoutController extends Controller
+{
+    public function index()
+    {
+        $cart = auth()->user()->cart;
+
+        if (!$cart || $cart->items->isEmpty()) {
+            return redirect()
+                ->route('cart.index')
+                ->with('error', 'Your cart is empty.');
+        }
+
+        $items = $cart->items()
+            ->with(['product.media', 'color', 'size'])
+            ->get();
+
+        $total = $items->sum(fn ($item) => $item->product->price * $item->quantity);
+
+        return view('store.checkout.index', compact('cart', 'items', 'total'));
+    }
+
+    /**
+     * Create a COD order. Stock is deducted on delivery, not here.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'customer_name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'address' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $order = DB::transaction(function () use ($validated) {
+
+            $cart = Cart::where('user_id', auth()->id())
+                ->lockForUpdate()
+                ->first();
+
+            if (!$cart) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Your cart is empty.',
+                ]);
+            }
+
+            $cartItems = $cart->items()
+                ->with(['color', 'size'])
+                ->lockForUpdate()
+                ->get();
+
+            if ($cartItems->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Your cart is empty.',
+                ]);
+            }
+
+            $prepared = [];
+            $total = 0;
+
+            foreach ($cartItems as $cartItem) {
+                $product = Product::whereKey($cartItem->product_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$product || !$product->is_active) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'One of the products is unavailable.',
+                    ]);
+                }
+
+                if ($cartItem->quantity > $product->quantity) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'Insufficient stock for ' . $product->name,
+                    ]);
+                }
+
+                $price = (float) $product->price;
+                $subtotal = round($price * $cartItem->quantity, 2);
+                $total += $subtotal;
+
+                $prepared[] = [
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'quantity' => (int) $cartItem->quantity,
+                    'price' => $price,
+                    'subtotal' => $subtotal,
+                    'color_name' => $cartItem->color?->name,
+                    'size_name' => $cartItem->size?->name,
+                ];
+            }
+
+            $order = Order::create([
+                'user_id' => auth()->id(),
+                'customer_name' => $validated['customer_name'],
+                'phone' => $validated['phone'],
+                'address' => $validated['address'],
+                'total' => round($total, 2),
+                'payment_method' => 'cod',
+                'status' => 'pending',
+            ]);
+
+            foreach ($prepared as $item) {
+                $order->items()->create($item);
+            }
+
+            $cart->items()->delete();
+
+            return $order;
+        });
+
+        return redirect()->route('checkout.success', $order->id);
+    }
+
+    public function show($id)
+    {
+        $order = auth()->user()
+            ->orders()
+            ->with('items')
+            ->findOrFail($id);
+
+        return view('store.checkout.success', compact('order'));
+    }
+}

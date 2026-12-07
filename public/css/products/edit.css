@@ -1,0 +1,131 @@
+
+/* Edit Product Page */
+
+.edit-product-page {
+    max-width: 1100px;
+    padding-top: 35px;
+    padding-bottom: 40px;
+}
+
+/* Header */
+
+.edit-product-page .page-header {
+    margin-bottom: 25px;
+}
+
+.edit-product-page .page-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.edit-product-page .page-header p {
+    color: #6c757d;
+}
+
+/* Form Card */
+
+.edit-product-page .product-form-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.07);
+}
+
+.edit-product-page .card-body {
+    padding: 30px;
+}
+
+/* Inputs */
+
+.edit-product-page .form-label {
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.edit-product-page .form-control,
+.edit-product-page .form-select {
+    min-height: 44px;
+    border-radius: 7px;
+}
+
+.edit-product-page textarea.form-control {
+    min-height: 120px;
+}
+
+/* Existing Images */
+
+.existing-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.existing-image-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #dee2e6;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.existing-image-item img {
+    width: 120px;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 7px;
+}
+
+.existing-image-item span {
+    font-size: 13px;
+    color: #dc3545;
+}
+
+.existing-image-item input {
+    cursor: pointer;
+}
+
+/* New Image Preview */
+
+.edit-product-page .image-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.edit-product-page .preview-image {
+    width: 110px;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 9px;
+    border: 1px solid #dee2e6;
+}
+
+/* Buttons */
+
+.edit-product-page .form-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.edit-product-page .form-buttons .btn {
+    min-width: 130px;
+    padding: 10px 18px;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+
+    .edit-product-page {
+        padding: 20px 15px;
+    }
+
+    .edit-product-page .card-body {
+        padding: 18px;
+    }
+
+}

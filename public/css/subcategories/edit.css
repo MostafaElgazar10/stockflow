@@ -1,0 +1,127 @@
+
+.category-edit-page {
+    padding: 25px;
+}
+
+.category-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.category-header h2 {
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.category-header p {
+    color: #777;
+    margin: 0;
+}
+
+.category-form-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.06);
+}
+
+.category-form-card .card-header {
+    background: #fff;
+    padding: 18px;
+}
+
+.category-form-card .card-header h5 {
+    margin: 0;
+    font-weight: 600;
+}
+
+.category-form-card .card-body {
+    padding: 25px;
+}
+
+.category-form-card .form-label {
+    font-weight: 600;
+}
+
+.category-form-card .form-control,
+.category-form-card .form-select {
+    padding: 11px 13px;
+    border-radius: 8px;
+}
+
+/* Existing Images */
+.existing-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.existing-image-item {
+    width: 140px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 8px;
+    background: #fff;
+}
+
+.existing-image-item img {
+    width: 100%;
+    height: 110px;
+    object-fit: cover;
+    border-radius: 7px;
+}
+
+.delete-image-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #dc3545;
+    cursor: pointer;
+}
+
+/* New Images Preview */
+.image-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.preview-item {
+    width: 120px;
+    height: 120px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+@media (max-width: 768px) {
+    .category-edit-page {
+        padding: 12px;
+    }
+
+    .category-header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .category-form-card .card-body {
+        padding: 15px;
+    }
+}
