@@ -157,6 +157,59 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Handle the customer's browser return from Paymob.
+     *
+     * The redirect parameters are NOT trusted as proof of payment.
+     * The signed Paymob webhook is responsible for updating payment
+     * and stock. This action only displays the latest local state.
+     */
+    public function paymentResult(Request $request)
+    {
+        $orderId = $request->query('order_id');
+
+        if (!is_scalar($orderId) || !ctype_digit((string) $orderId)) {
+            return redirect()
+                ->route('store.orders.index')
+                ->with('error', 'We could not identify your payment order.');
+        }
+
+        $order = auth()->user()
+            ->orders()
+            ->with('items')
+            ->findOrFail((int) $orderId);
+
+        $latestPayment = $order->payments()
+            ->where('provider', 'paymob')
+            ->latest('id')
+            ->first();
+
+        if (
+            $order->payment_status === 'paid' &&
+            $order->stock_deducted_at !== null
+        ) {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with('success', 'Payment confirmed successfully.');
+        }
+
+        if ($order->payment_status === 'paid') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with('info', 'Payment was received. Your order is being reviewed before fulfillment.');
+        }
+
+        if ($latestPayment && $latestPayment->status === 'failed') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with('error', 'Payment was not completed. You can retry payment from your order.');
+        }
+
+        return redirect()
+            ->route('checkout.success', $order->id)
+            ->with('info', 'We returned from Paymob. Payment confirmation is still processing; please refresh this page shortly.');
+    }
+
+    /**
      * Create an online payment order.
      * Stock is NOT deducted here.
      * Cart is NOT cleared here.
