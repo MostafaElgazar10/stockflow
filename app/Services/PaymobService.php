@@ -27,7 +27,6 @@ class PaymobService
             'public_key',
             'base_url',
             'notification_url',
-            'redirection_url',
         ] as $key) {
             if (empty($cfg[$key])) {
                 throw new RuntimeException(
@@ -181,7 +180,10 @@ class PaymobService
 
             'special_reference' => 'stockflow-order-' . $order->id,
             'notification_url' => $cfg['notification_url'],
-            'redirection_url' => $cfg['redirection_url'],
+            // Include our own order ID; redirect query values are display-only.
+            'redirection_url' => route('checkout.payment-result', [
+                'order_id' => $order->id,
+            ]),
         ];
 
         /*
