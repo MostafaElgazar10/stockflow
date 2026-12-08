@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
-
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Product;
@@ -157,6 +155,99 @@ class CheckoutController extends Controller
     }
 
     /**
+     * Handle the customer's browser return from Paymob.
+     *
+     * The browser redirect is NOT proof of payment.
+     * The signed webhook is responsible for confirming payment
+     * and deducting stock.
+     */
+    public function paymentResult(Request $request)
+    {
+        // First, try our own order ID.
+        $orderId = $request->query('order_id');
+
+        // Paymob may return merchant_order_id instead.
+        if (!$orderId) {
+            $merchantOrderId = $request->query('merchant_order_id');
+
+            if (
+                is_string($merchantOrderId) &&
+                preg_match(
+                    '/^stockflow-order-(\d+)$/',
+                    $merchantOrderId,
+                    $matches
+                )
+            ) {
+                $orderId = $matches[1];
+            }
+        }
+
+        if (
+            !is_scalar($orderId) ||
+            !ctype_digit((string) $orderId)
+        ) {
+            return redirect()
+                ->route('store.orders.index')
+                ->with(
+                    'error',
+                    'We could not identify your payment order.'
+                );
+        }
+
+        // Only allow the owner of the order to see its result.
+        $order = auth()->user()
+            ->orders()
+            ->with('items')
+            ->findOrFail((int) $orderId);
+
+        $latestPayment = $order->payments()
+            ->where('provider', 'paymob')
+            ->latest('id')
+            ->first();
+
+        // Payment confirmed and stock already deducted by webhook.
+        if (
+            $order->payment_status === 'paid' &&
+            $order->stock_deducted_at !== null
+        ) {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with(
+                    'success',
+                    'Payment confirmed successfully.'
+                );
+        }
+
+        // Payment marked paid, but stock processing is not complete.
+        if ($order->payment_status === 'paid') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with(
+                    'info',
+                    'Payment was received. Your order is being reviewed before fulfillment.'
+                );
+        }
+
+        // Latest payment attempt failed.
+        if ($latestPayment && $latestPayment->status === 'failed') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with(
+                    'error',
+                    'Payment was not completed. You can retry payment from your order.'
+                );
+        }
+
+        // Pending or webhook has not arrived yet.
+        return redirect()
+            ->route('checkout.success', $order->id)
+            ->with(
+                'info',
+                'We returned from Paymob. Payment confirmation is still processing. Please refresh this page shortly.'
+            );
+    }
+
+    /**
      * Create an online payment order.
      * Stock is NOT deducted here.
      * Cart is NOT cleared here.
@@ -229,8 +320,8 @@ class CheckoutController extends Controller
                     'cart_item_id' => $cartItem->id,
                     'cart_color_id' => $cartItem->color_id,
                     'cart_size_id' => $cartItem->size_id,
-                    'cart_quantity' => (int) $cartItem->quantity,
 
+                    'cart_quantity' => (int) $cartItem->quantity,
                     'product_id' => $product->id,
                     'product_name' => $product->name,
                     'quantity' => (int) $cartItem->quantity,

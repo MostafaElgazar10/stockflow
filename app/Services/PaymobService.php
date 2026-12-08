@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+
 use App\Models\Order;
 use App\Models\Payment;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,6 @@ class PaymobService
             'public_key',
             'base_url',
             'notification_url',
-            'redirection_url',
         ] as $key) {
             if (empty($cfg[$key])) {
                 throw new RuntimeException(
@@ -53,21 +53,15 @@ class PaymobService
         $order->loadMissing('user', 'items');
 
         if ($order->status !== 'pending') {
-            throw new RuntimeException(
-                'Only pending orders can be paid.'
-            );
+            throw new RuntimeException('Only pending orders can be paid.');
         }
 
         if ($order->payment_status !== 'unpaid') {
-            throw new RuntimeException(
-                'This order is not awaiting payment.'
-            );
+            throw new RuntimeException('This order is not awaiting payment.');
         }
 
         if (strtolower((string) $order->payment_method) === 'cod') {
-            throw new RuntimeException(
-                'COD orders cannot use Paymob.'
-            );
+            throw new RuntimeException('COD orders cannot use Paymob.');
         }
 
         if ($order->items->isEmpty()) {
@@ -95,9 +89,7 @@ class PaymobService
                 $item->price === null ||
                 $item->subtotal === null
             ) {
-                throw new RuntimeException(
-                    'Invalid order item data.'
-                );
+                throw new RuntimeException('Invalid order item data.');
             }
 
             $unitAmount = $this->toCents($item->price);
@@ -158,6 +150,15 @@ class PaymobService
 
         $base = rtrim($cfg['base_url'], '/');
 
+        /*
+         * Paymob redirects the customer back to this route.
+         * The order ID is included so Laravel can find the order.
+         * The redirect itself does NOT confirm payment.
+         */
+        $redirectionUrl = route('checkout.payment-result', [
+            'order_id' => $order->id,
+        ]);
+
         $payload = [
             'amount' => $orderTotal,
             'currency' => 'EGP',
@@ -181,7 +182,7 @@ class PaymobService
 
             'special_reference' => 'stockflow-order-' . $order->id,
             'notification_url' => $cfg['notification_url'],
-            'redirection_url' => $cfg['redirection_url'],
+            'redirection_url' => $redirectionUrl,
         ];
 
         /*
@@ -202,9 +203,7 @@ class PaymobService
                 $lockedOrder->payment_status !== 'unpaid' ||
                 strtolower((string) $lockedOrder->payment_method) === 'cod'
             ) {
-                throw new RuntimeException(
-                    'This order cannot be paid.'
-                );
+                throw new RuntimeException('This order cannot be paid.');
             }
 
             $existingPending = Payment::query()
@@ -242,9 +241,6 @@ class PaymobService
             ]);
         });
 
-        /*
-         * Tracks an explicit HTTP 4xx rejection.
-         */
         $definitiveRejection = false;
 
         try {
@@ -255,20 +251,10 @@ class PaymobService
                 ->timeout(30)
                 ->post($base . '/v1/intention/', $payload);
 
-            /*
-             * Handle unsuccessful HTTP responses.
-             */
             if (!$response->successful()) {
                 $statusCode = $response->status();
 
-                /*
-                 * An explicit 4xx response means
-                 * the request was rejected.
-                 */
-                if (
-                    $statusCode >= 400 &&
-                    $statusCode < 500
-                ) {
+                if ($statusCode >= 400 && $statusCode < 500) {
                     $payment->update([
                         'status' => 'failed',
                         'failed_at' => now(),
@@ -277,19 +263,12 @@ class PaymobService
                     $definitiveRejection = true;
                 }
 
-                /*
-                 * 5xx and other uncertain responses
-                 * must remain pending.
-                 */
                 throw new RuntimeException(
                     'Paymob API request failed. HTTP status: '
                     . $statusCode
                 );
             }
 
-            /*
-             * Read Paymob response.
-             */
             $data = $response->json();
 
             if (
@@ -305,9 +284,6 @@ class PaymobService
 
             /*
              * Save Paymob intention information locally.
-             *
-             * If this transaction fails, the payment attempt
-             * remains pending instead of being marked failed.
              */
             DB::transaction(function () use (
                 $payment,
@@ -346,13 +322,6 @@ class PaymobService
             ];
 
         } catch (ConnectionException $e) {
-
-            /*
-             * Paymob may have received and processed
-             * the request before the connection failed.
-             *
-             * Never mark this attempt as failed automatically.
-             */
             report($e);
 
             throw new RuntimeException(
@@ -363,22 +332,12 @@ class PaymobService
             );
 
         } catch (\Throwable $e) {
-
             report($e);
 
-            /*
-             * Preserve an explicit 4xx rejection.
-             */
             if ($definitiveRejection) {
                 throw $e;
             }
 
-            /*
-             * Any other error may have happened after
-             * Paymob successfully created the intention.
-             *
-             * Keep the payment pending for verification.
-             */
             throw new RuntimeException(
                 'Payment status is uncertain. '
                 . 'Please verify the Paymob attempt before retrying.',

@@ -172,12 +172,16 @@ Route::prefix('store/checkout')
         // Checkout page
         Route::get('/', 'index')->name('index');
 
-        // Cash on Delivery - Existing route
+        // Cash on Delivery
         Route::post('/place-order', 'store')->name('store');
 
         // Paymob - Card and Wallet
         Route::post('/online', 'storeOnline')
             ->name('online');
+
+        // Paymob return URL
+        Route::get('/payment-result', 'paymentResult')
+            ->name('payment-result');
 
         // Retry failed online payment
         Route::post('/{id}/retry-payment', 'retryPayment')
