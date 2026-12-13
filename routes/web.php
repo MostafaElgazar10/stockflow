@@ -179,7 +179,11 @@ Route::prefix('store/checkout')
         Route::post('/online', 'storeOnline')
             ->name('online');
 
+<<<<<<< HEAD
         // Paymob return URL
+=======
+        // Paymob browser return (display only; webhook confirms payment)
+>>>>>>> origin/main
         Route::get('/payment-result', 'paymentResult')
             ->name('payment-result');
 

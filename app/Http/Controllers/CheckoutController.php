@@ -157,6 +157,7 @@ class CheckoutController extends Controller
     /**
      * Handle the customer's browser return from Paymob.
      *
+<<<<<<< HEAD
      * The browser redirect is NOT proof of payment.
      * The signed webhook is responsible for confirming payment
      * and deducting stock.
@@ -195,6 +196,22 @@ class CheckoutController extends Controller
         }
 
         // Only allow the owner of the order to see its result.
+=======
+     * The redirect parameters are NOT trusted as proof of payment.
+     * The signed Paymob webhook is responsible for updating payment
+     * and stock. This action only displays the latest local state.
+     */
+    public function paymentResult(Request $request)
+    {
+        $orderId = $request->query('order_id');
+
+        if (!is_scalar($orderId) || !ctype_digit((string) $orderId)) {
+            return redirect()
+                ->route('store.orders.index')
+                ->with('error', 'We could not identify your payment order.');
+        }
+
+>>>>>>> origin/main
         $order = auth()->user()
             ->orders()
             ->with('items')
@@ -205,13 +222,17 @@ class CheckoutController extends Controller
             ->latest('id')
             ->first();
 
+<<<<<<< HEAD
         // Payment confirmed and stock already deducted by webhook.
+=======
+>>>>>>> origin/main
         if (
             $order->payment_status === 'paid' &&
             $order->stock_deducted_at !== null
         ) {
             return redirect()
                 ->route('checkout.success', $order->id)
+<<<<<<< HEAD
                 ->with(
                     'success',
                     'Payment confirmed successfully.'
@@ -245,6 +266,26 @@ class CheckoutController extends Controller
                 'info',
                 'We returned from Paymob. Payment confirmation is still processing. Please refresh this page shortly.'
             );
+=======
+                ->with('success', 'Payment confirmed successfully.');
+        }
+
+        if ($order->payment_status === 'paid') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with('info', 'Payment was received. Your order is being reviewed before fulfillment.');
+        }
+
+        if ($latestPayment && $latestPayment->status === 'failed') {
+            return redirect()
+                ->route('checkout.success', $order->id)
+                ->with('error', 'Payment was not completed. You can retry payment from your order.');
+        }
+
+        return redirect()
+            ->route('checkout.success', $order->id)
+            ->with('info', 'We returned from Paymob. Payment confirmation is still processing; please refresh this page shortly.');
+>>>>>>> origin/main
     }
 
     /**

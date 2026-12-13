@@ -182,7 +182,14 @@ class PaymobService
 
             'special_reference' => 'stockflow-order-' . $order->id,
             'notification_url' => $cfg['notification_url'],
+<<<<<<< HEAD
             'redirection_url' => $redirectionUrl,
+=======
+            // Include our own order ID; redirect query values are display-only.
+            'redirection_url' => route('checkout.payment-result', [
+                'order_id' => $order->id,
+            ]),
+>>>>>>> origin/main
         ];
 
         /*
